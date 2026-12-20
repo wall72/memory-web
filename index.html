@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#1e88e5">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=memory3">
+    <title>Memory</title>
+    <link rel="icon" type="image/png" sizes="180x180" href="apple-touch-icon.png?v=memory3">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="gameScreen" class="screen">
+        <div class="game-container">
+            <header class="game-header">
+                <div class="header-top">
+                    <h1>Memory</h1>
+                    <div class="header-tools">
+                        <button type="button" class="btn-tool" data-action="howToPlay" data-i18n="howToPlay">How to Play</button>
+                        <div class="lang-toggle" role="group" data-i18n-aria="language">
+                            <button type="button" class="lang-btn" data-lang="en" aria-pressed="true">EN</button>
+                            <button type="button" class="lang-btn" data-lang="ko" aria-pressed="false">KO</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="stats">
+                    <div class="stat-item">
+                        <span class="stat-label" data-i18n="moves">Moves</span>
+                        <span id="movesCount" class="stat-value">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label" data-i18n="time">Time</span>
+                        <span id="time" class="stat-value">0:00</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label" data-i18n="pairs">Pairs</span>
+                        <span id="pairsCount" class="stat-value">0/8</span>
+                    </div>
+                </div>
+                <div class="mode-toggle" role="group" data-i18n-aria="mode">
+                    <button type="button" class="mode-btn" data-mode="normal" aria-pressed="true" data-i18n="modeNormal">Normal</button>
+                    <button type="button" class="mode-btn" data-mode="hard" aria-pressed="false" data-i18n="modeHard">Hard</button>
+                </div>
+            </header>
+
+            <div id="status" class="sr-only" aria-live="polite"></div>
+
+            <div class="game-content">
+                <div class="board-wrapper">
+                    <div id="board" class="board" tabindex="0" role="application" data-i18n-aria="boardLabel" aria-label="Memory board"></div>
+                </div>
+
+                <p id="notice" class="notice" aria-live="polite"></p>
+                <div class="game-actions">
+                    <button id="newGameBtn2" type="button" class="btn-small" data-i18n="newGame">New Game</button>
+                    <button id="recordsBtn" type="button" class="btn-small" data-i18n="records">Records</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="leaderboardScreen" class="screen hidden">
+        <div class="leaderboard-container">
+            <header class="leaderboard-header">
+                <div class="header-top">
+                    <h1 data-i18n="leaderboard">Leaderboard</h1>
+                    <div class="header-tools">
+                        <button type="button" class="btn-tool" data-action="howToPlay" data-i18n="howToPlay">How to Play</button>
+                        <div class="lang-toggle" role="group" data-i18n-aria="language">
+                            <button type="button" class="lang-btn" data-lang="en" aria-pressed="true">EN</button>
+                            <button type="button" class="lang-btn" data-lang="ko" aria-pressed="false">KO</button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="game-result" id="gameResult">
+                <h2 id="resultTitle">Cleared!</h2>
+                <div class="result-stats">
+                    <div class="result-item">
+                        <span class="result-label" data-i18n="mode">Mode</span>
+                        <span id="finalMode" class="result-value">-</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label" data-i18n="moves">Moves</span>
+                        <span id="finalMoves" class="result-value">0</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label" data-i18n="time">Time</span>
+                        <span id="finalTime" class="result-value">0:00</span>
+                    </div>
+                </div>
+                <form id="nameForm" class="name-form hidden">
+                    <label for="playerName" data-i18n="nameLabel">Enter your name to save your record</label>
+                    <input id="playerName" type="text" maxlength="12" autocomplete="nickname" data-i18n-placeholder="namePlaceholder" placeholder="Name (max 12 characters)">
+                    <div class="name-actions">
+                        <button type="submit" class="btn btn-primary" data-i18n="saveRecord">Save Record</button>
+                        <button id="skipScoreBtn" type="button" class="btn btn-secondary" data-i18n="saveAnon">Save as Anonymous</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="leaderboard-list">
+                <h3 id="topRecordsTitle"></h3>
+                <p id="leaderboardStatus" class="leaderboard-status" aria-live="polite"></p>
+                <div id="leaderboardEntries" class="entries"></div>
+            </div>
+
+            <div class="leaderboard-actions">
+                <button id="newGameBtn" class="btn btn-primary" data-i18n="newGame">New Game</button>
+                <button id="continueBtn" class="btn btn-secondary hidden" data-i18n="continue">Continue</button>
+            </div>
+        </div>
+    </div>
+
+    <dialog id="howToPlayDialog" class="modal" aria-labelledby="howToPlayTitle">
+        <div class="modal-body">
+            <h2 id="howToPlayTitle" data-i18n="howToPlay">How to Play</h2>
+            <ul class="how-list">
+                <li><strong data-i18n="htpMoveTitle"></strong> <span data-i18n="htpMove"></span></li>
+                <li><strong data-i18n="htpClearTitle"></strong> <span data-i18n="htpClear"></span></li>
+                <li><strong data-i18n="htpGoalTitle"></strong> <span data-i18n="htpGoal"></span></li>
+                <li><strong data-i18n="htpModeTitle"></strong> <span data-i18n="htpMode"></span></li>
+                <li><strong data-i18n="htpAssistTitle"></strong> <span data-i18n="htpAssist"></span></li>
+            </ul>
+            <button id="howToPlayClose" type="button" class="btn btn-primary" data-i18n="close">Close</button>
+        </div>
+    </dialog>
+
+    <script src="config.js"></script>
+    <script src="logic.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>
