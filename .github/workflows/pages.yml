@@ -1,0 +1,73 @@
+name: Test and deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm test
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-test-results
+          path: test-results/
+          retention-days: 7
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: [test, e2e]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect site files
+        env:
+          # Optional repository variable (Settings > Variables > Actions): the Apps Script web app URL.
+          LEADERBOARD_API_URL: ${{ vars.LEADERBOARD_API_URL }}
+        run: |
+          mkdir _site
+          cp index.html styles.css config.js logic.js game.js sw.js manifest.webmanifest icon.svg apple-touch-icon.png _site/
+          if [ -n "$LEADERBOARD_API_URL" ]; then
+            node -e "require('fs').writeFileSync('_site/config.js', 'window.MEMORY_CONFIG = ' + JSON.stringify({ leaderboardApiUrl: process.env.LEADERBOARD_API_URL }) + ';\n')"
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
